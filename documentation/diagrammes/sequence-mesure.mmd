@@ -1,0 +1,27 @@
+
+sequenceDiagram
+    autonumber
+    participant DHT as Capteur DHT22
+    participant ESP as ESP32
+    participant MQTT as Broker MQTT
+    participant API as Backend Node.js
+    participant DB as MongoDB
+
+    loop Chaque lecture du capteur
+        ESP->>DHT: Demander temperature et humidite
+        DHT-->>ESP: Retourner les mesures
+        ESP->>ESP: Verifier les mesures
+
+        alt Mesures invalides
+            ESP->>ESP: Rejeter les mesures
+            ESP->>ESP: Desactiver ventilation et chauffage
+        else Mesures valides
+            ESP->>ESP: Creer le message JSON
+            ESP->>MQTT: Publier les mesures
+            MQTT-->>API: Transmettre le message
+            API->>API: Recevoir et valider les donnees
+            API->>DB: Enregistrer la mesure
+            DB-->>API: Confirmer l'enregistrement
+            API-->>MQTT: Traitement termine
+        end
+    end

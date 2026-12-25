@@ -1,0 +1,35 @@
+
+sequenceDiagram
+    autonumber
+    actor U as Utilisateur
+    participant R as Frontend React
+    participant B as Backend Node.js
+    participant M as Broker MQTT
+    participant E as ESP32
+    participant A as Equipements
+
+    U->>R: Choisir AUTO ou MANUEL
+    U->>R: Envoyer une commande
+    R->>B: Requete HTTP avec la commande
+    B->>B: Verifier la commande
+
+    alt Commande invalide
+        B-->>R: Reponse erreur
+        R-->>U: Afficher erreur
+    else Commande valide
+        B->>M: Publier la commande MQTT
+        M-->>E: Transmettre la commande
+        E->>E: Interpreter la commande
+
+        alt Mode AUTO
+            E->>E: Activer le controle automatique
+        else Mode MANUEL
+            E->>A: Appliquer la commande
+            A-->>E: Etat des equipements
+        end
+
+        E-->>M: Publier le nouvel etat si configure
+        M-->>B: Transmettre le nouvel etat
+        B-->>R: Retourner le resultat
+        R-->>U: Afficher le resultat
+    end

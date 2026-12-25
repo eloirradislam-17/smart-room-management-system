@@ -1,0 +1,52 @@
+
+classDiagram
+    class User {
+        +String id
+        +String name
+        +String email
+        +String password
+        +String role
+        +login()
+        +logout()
+    }
+
+    class Device {
+        +String id
+        +String deviceId
+        +String name
+        +String type
+        +String room
+        +String status
+    }
+
+    class Measurement {
+        +String id
+        +String deviceId
+        +Number temperature
+        +Number humidity
+        +String source
+        +Number deviceTimestamp
+        +Date receivedAt
+    }
+
+    class Command {
+        +String id
+        +String deviceId
+        +String mode
+        +String action
+        +Date createdAt
+        +execute()
+    }
+
+    class Backend {
+        +receiveMeasurement()
+        +saveMeasurement()
+        +sendCommand()
+    }
+
+    User --> Device : controle
+    Device --> Measurement : produit
+    User --> Backend : utilise
+    Backend --> Measurement : enregistre
+    Backend --> Device : envoie commande
+    Backend --> Command : gere
