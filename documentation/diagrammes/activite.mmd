@@ -1,0 +1,27 @@
+
+flowchart TD
+    A([Debut]) --> B[Demarrer ESP32]
+    B --> C[Initialiser le capteur DHT22 et les sorties]
+    C --> D[Lire temperature et humidite]
+    D --> E{Mesures valides ?}
+
+    E -->|Non| F[Arreter ventilation et chauffage]
+    F --> D
+
+    E -->|Oui| G{Mode de fonctionnement ?}
+
+    G -->|Automatique| H{Temperature superieure ou egale a 26 C ?}
+    H -->|Oui| I[Activer ventilation]
+    H -->|Non| J{Temperature inferieure ou egale a 17 C ?}
+    J -->|Oui| K[Activer chauffage]
+    J -->|Non| L[Maintenir les sorties selon l'hysteresis]
+
+    G -->|Manuel| M[Appliquer la commande utilisateur]
+
+    I --> N[Mettre a jour les sorties]
+    K --> N
+    L --> N
+    M --> N
+
+    N --> O[Afficher les mesures et les etats]
+    O --> D

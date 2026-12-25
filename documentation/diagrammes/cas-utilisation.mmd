@@ -1,0 +1,33 @@
+
+flowchart LR
+    ADMIN["👨‍💼 ADMIN"]
+    USER["👤 USER"]
+
+    subgraph SYS["Smart Room Management System"]
+        UC1(["Se connecter"])
+        UC2(["Consulter le tableau de bord"])
+        UC3(["Consulter temperature et humidite"])
+        UC4(["Consulter historique des mesures"])
+        UC5(["Choisir mode AUTO / MANUEL"])
+        UC6(["Commander ventilation et chauffage"])
+        UC7(["Gerer les utilisateurs"])
+        UC8(["Gerer les appareils ESP32"])
+        UC9(["Consulter et gerer les equipements"])
+    end
+
+    USER --> UC1
+    USER --> UC2
+    USER --> UC3
+    USER --> UC4
+    USER --> UC5
+    USER --> UC6
+
+    ADMIN --> UC1
+    ADMIN --> UC2
+    ADMIN --> UC3
+    ADMIN --> UC4
+    ADMIN --> UC5
+    ADMIN --> UC6
+    ADMIN --> UC7
+    ADMIN --> UC8
+    ADMIN --> UC9

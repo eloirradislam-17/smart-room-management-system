@@ -1,0 +1,47 @@
+
+flowchart TB
+    subgraph HARDWARE["Couche materielle - IoT"]
+        DHT["Capteur DHT22"]
+        ESP["ESP32"]
+        LED["LEDs / Relais"]
+        DHT --> ESP
+        ESP --> LED
+    end
+
+    subgraph COMM["Communication"]
+        MQTT["Broker MQTT"]
+    end
+
+    subgraph BACK["Backend"]
+        API["API REST - Node.js / Express"]
+        SERVICE["Services et logique metier"]
+    end
+
+    subgraph DATABASE["Base de donnees"]
+        DB[("MongoDB")]
+        MEAS["Collection Measurements"]
+        DEV["Collection Devices"]
+        USERS["Collection Users"]
+        DB --- MEAS
+        DB --- DEV
+        DB --- USERS
+    end
+
+    subgraph FRONT["Interface utilisateur"]
+        REACT["Frontend React"]
+        ADMIN["Administrateur"]
+        USER["Utilisateur"]
+        ADMIN --> REACT
+        USER --> REACT
+    end
+
+    ESP -->|"Publie les mesures"| MQTT
+    MQTT -->|"Transmet les mesures"| API
+    API --> SERVICE
+    SERVICE --> DB
+
+    REACT -->|"Requetes HTTP"| API
+    API -->|"Reponses JSON"| REACT
+
+    API -->|"Publie les commandes"| MQTT
+    MQTT -->|"Transmet les commandes"| ESP
