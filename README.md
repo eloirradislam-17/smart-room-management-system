@@ -70,8 +70,8 @@ Le système utilise les seuils suivants :
 
 | Équipement | Activation | Désactivation |
 |---|---:|---:|
-| Ventilation | ≥ 25 °C | ≤ 24 °C |
-| Chauffage | ≤ 18 °C | ≥ 19 °C |
+| Ventilation | ≥ 17.5 °C | ≤ 17 °C |
+| Chauffage | ≤ 16 °C | ≥ 18 °C |
 
 ### Modes de fonctionnement
 
