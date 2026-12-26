@@ -34,7 +34,7 @@ import {
 
 import "./App.css";
 
-const API_URL = "http://100.102.235.28:5000/api";
+const API_URL = "http://localhost:5000/api";
 
 /* =========================
    API AVEC TIMEOUT
@@ -132,8 +132,8 @@ function Login({ onLogin }) {
         throw new Error("Le serveur n'a pas retourné de token.");
       }
 
-      if (user.role && user.role !== "ADMIN") {
-        throw new Error("Accès réservé à l'administrateur.");
+      if (!["ADMIN", "USER"].includes(user.role)) {
+        throw new Error("Rôle utilisateur non reconnu.");
       }
 
       onLogin({ token, user });
@@ -153,7 +153,7 @@ function Login({ onLogin }) {
 
         <h1>Smart Room</h1>
         <p>Management System</p>
-        <p>Connectez-vous avec votre compte administrateur.</p>
+        <p>Connectez-vous à votre compte.</p>
 
         {error && <div className="error-message">{error}</div>}
 
@@ -1449,23 +1449,447 @@ function DashboardLayout({ session, onLogout }) {
    APP PRINCIPALE
 ========================= */
 
+
+// =========================
+// ESPACE CLIENT (USER)
+// =========================
+
+async function clientApi(endpoint, token, options = {}) {
+  const response = await fetch(API_URL + endpoint, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: "Bearer " + token,
+      ...(options.body ? { "Content-Type": "application/json" } : {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.message || data.error || "Une erreur est survenue.");
+  }
+
+  return data;
+}
+
+function clientArray(data, key) {
+  if (Array.isArray(data?.[key])) return data[key];
+  if (Array.isArray(data?.data?.[key])) return data.data[key];
+  if (Array.isArray(data)) return data;
+  return [];
+}
+
+function ClientDashboard({ session }) {
+  const [rooms, setRooms] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [roomData, reservationData] = await Promise.all([
+          clientApi("/rooms", session.token),
+          clientApi("/reservations", session.token)
+        ]);
+
+        setRooms(clientArray(roomData, "rooms"));
+        setReservations(clientArray(reservationData, "reservations"));
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+
+    load();
+  }, [session.token]);
+
+  const confirmed = reservations.filter(
+    (item) => item.status === "CONFIRMED"
+  ).length;
+
+  return (
+    <section className="page-content">
+      <h1>Bienvenue, {session.user?.name || "Client"}</h1>
+      <p>Voici un aperçu de votre espace Smart Room.</p>
+
+      {error && <p className="error-message">{error}</p>}
+
+      <div className="stats-grid">
+        <div className="content-card">
+          <DoorOpen size={24} />
+          <h3>Salles disponibles</h3>
+          <h2>{rooms.filter((room) => room.isActive !== false).length}</h2>
+        </div>
+
+        <div className="content-card">
+          <CalendarDays size={24} />
+          <h3>Mes réservations</h3>
+          <h2>{reservations.length}</h2>
+        </div>
+
+        <div className="content-card">
+          <CheckCircle size={24} />
+          <h3>Réservations confirmées</h3>
+          <h2>{confirmed}</h2>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ClientRooms({ token }) {
+  const [rooms, setRooms] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    clientApi("/rooms", token)
+      .then((data) => setRooms(clientArray(data, "rooms")))
+      .catch((err) => setError(err.message));
+  }, [token]);
+
+  return (
+    <section className="page-content">
+      <h1>Les salles</h1>
+      <p>Consultez les salles et leurs caractéristiques.</p>
+
+      {error && <p className="error-message">{error}</p>}
+
+      <div className="stats-grid">
+        {rooms.map((room) => (
+          <div className="content-card" key={room._id}>
+            <h3>{room.name}</h3>
+            <p>{room.description || "Aucune description."}</p>
+            <p>Plage de température : {room.temperatureThreshold?.min ?? 18} à {room.temperatureThreshold?.max ?? 28} °C</p>
+            <p>Plage d'humidité : {room.humidityThreshold?.min ?? 30} à {room.humidityThreshold?.max ?? 70} %</p>
+            <p>
+              État : {room.isActive === false ? "Inactive" : "Active"}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {rooms.length === 0 && !error && <p>Aucune salle disponible.</p>}
+    </section>
+  );
+}
+
+function ClientReservations({ token }) {
+  const [rooms, setRooms] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [room, setRoom] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function loadData() {
+    const [roomData, reservationData] = await Promise.all([
+      clientApi("/rooms", token),
+      clientApi("/reservations", token)
+    ]);
+
+    setRooms(clientArray(roomData, "rooms").filter(
+      (item) => item.isActive !== false
+    ));
+    setReservations(clientArray(reservationData, "reservations"));
+  }
+
+  useEffect(() => {
+    loadData().catch((err) => setError(err.message));
+  }, [token]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+
+    if (!room || !startDate || !endDate || !purpose.trim()) {
+      setError("Veuillez remplir tous les champs.");
+      return;
+    }
+
+    if (new Date(startDate) >= new Date(endDate)) {
+      setError("La date de fin doit être après la date de début.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      await clientApi("/reservations", token, {
+        method: "POST",
+        body: JSON.stringify({
+          room,
+          startDate: new Date(startDate).toISOString(),
+          endDate: new Date(endDate).toISOString(),
+          purpose: purpose.trim()
+        })
+      });
+
+      setMessage("Votre demande de réservation a été envoyée.");
+      setStartDate("");
+      setEndDate("");
+      setPurpose("");
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function cancelReservation(id) {
+    setError("");
+    setMessage("");
+
+    try {
+      await clientApi("/reservations/" + id, token, {
+        method: "DELETE"
+      });
+      setMessage("Réservation annulée.");
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section className="page-content">
+      <h1>Mes réservations</h1>
+      <p>Créez une demande et consultez son état.</p>
+
+      {error && <p className="error-message">{error}</p>}
+      {message && <p className="success-message">{message}</p>}
+
+      <div className="content-card">
+        <h3>Nouvelle réservation</h3>
+
+        <form onSubmit={handleSubmit} className="client-reservation-form">
+  <div className="client-form-field client-form-full">
+    <label>Salle</label>
+    <select value={room} onChange={(e) => setRoom(e.target.value)} required>
+      <option value="">Choisir une salle</option>
+      {rooms.map((item) => (
+        <option key={item._id} value={item._id}>
+          {item.name}
+        </option>
+      ))}
+    </select>
+  </div>
+
+  <div className="client-form-grid">
+    <div className="client-form-field">
+      <label>Date et heure de début</label>
+      <input
+        type="datetime-local"
+        value={startDate}
+        onChange={(e) => setStartDate(e.target.value)}
+        required
+      />
+    </div>
+
+    <div className="client-form-field">
+      <label>Date et heure de fin</label>
+      <input
+        type="datetime-local"
+        value={endDate}
+        onChange={(e) => setEndDate(e.target.value)}
+        required
+      />
+    </div>
+  </div>
+
+  <div className="client-form-field client-form-full">
+    <label>Motif de la réservation</label>
+    <input
+      type="text"
+      value={purpose}
+      onChange={(e) => setPurpose(e.target.value)}
+      placeholder="Exemple : réunion, cours, travail..."
+      required
+    />
+  </div>
+
+  <div className="client-form-actions">
+    <button type="submit" disabled={loading}>
+      {loading ? "Envoi en cours..." : "Envoyer la demande"}
+    </button>
+  </div>
+</form>
+      </div>
+
+      <div className="content-card">
+        <h3>Historique de mes réservations</h3>
+
+        {reservations.map((item) => (
+          <div className="reservation-item" key={item._id}>
+            <h4>{item.room?.name || "Salle"}</h4>
+            <p>Motif : {item.purpose || "—"}</p>
+            <p>Début : {item.startDate ? new Date(item.startDate).toLocaleString() : "—"}</p>
+            <p>Fin : {item.endDate ? new Date(item.endDate).toLocaleString() : "—"}</p>
+            <p>Statut : {item.status || "—"}</p>
+
+            {item.status === "PENDING" && (
+              <button
+                type="button"
+                onClick={() => cancelReservation(item._id)}
+              >
+                Annuler la demande
+              </button>
+            )}
+          </div>
+        ))}
+
+        {reservations.length === 0 && <p>Aucune réservation pour le moment.</p>}
+      </div>
+    </section>
+  );
+}
+
+function ClientLayout({ session, onLogout }) {
+  const [darkMode, setDarkMode] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    document.body.classList.toggle("dark-theme", darkMode);
+    return () => document.body.classList.remove("dark-theme");
+  }, [darkMode]);
+
+  useEffect(() => {
+    setMobileMenu(false);
+  }, [location.pathname]);
+
+  const navigation = [
+    { path: "/client-dashboard", label: "Accueil", icon: LayoutDashboard },
+    { path: "/client-rooms", label: "Les salles", icon: DoorOpen },
+    { path: "/client-reservations", label: "Mes réservations", icon: CalendarDays }
+  ];
+
+  return (
+    <div className={"app-layout " + (darkMode ? "dark-theme" : "")}>
+      {mobileMenu && (
+        <button
+          className="mobile-overlay"
+          onClick={() => setMobileMenu(false)}
+          aria-label="Fermer le menu"
+        />
+      )}
+
+      <aside className={"sidebar " + (mobileMenu ? "sidebar-open" : "")}>
+        <div className="sidebar-brand">
+          <Activity size={27} />
+          <div>
+            <strong>Smart Room</strong>
+            <span>Espace client</span>
+          </div>
+          <button
+            className="mobile-close"
+            onClick={() => setMobileMenu(false)}
+            aria-label="Fermer"
+          >
+            <X />
+          </button>
+        </div>
+
+        <nav className="sidebar-nav">
+          <p className="nav-section-title">ESPACE CLIENT</p>
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  isActive ? "nav-link active" : "nav-link"
+                }
+              >
+                <Icon size={19} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <button className="logout-button" onClick={onLogout}>
+            <LogOut size={18} />
+            Déconnexion
+          </button>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="top-header">
+          <button
+            className="mobile-menu-button"
+            onClick={() => setMobileMenu(true)}
+            aria-label="Ouvrir le menu"
+          >
+            <Menu />
+          </button>
+
+          <div className="header-title">
+            <h3>Smart Room Management</h3>
+          </div>
+
+          <div className="header-actions">
+            <button
+              className="theme-toggle"
+              onClick={() => setDarkMode(!darkMode)}
+              title={darkMode ? "Mode clair" : "Mode sombre"}
+              aria-label="Changer de thème"
+            >
+              {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+            </button>
+
+            <div className="header-user">
+              <span className="user-avatar">U</span>
+              <span>{session.user?.name || "Client"}</span>
+            </div>
+          </div>
+        </header>
+
+        <Routes>
+          <Route
+            path="/"
+            element={<Navigate to="/client-dashboard" replace />}
+          />
+          <Route
+            path="/client-dashboard"
+            element={<ClientDashboard session={session} />}
+          />
+          <Route
+            path="/client-rooms"
+            element={<ClientRooms token={session.token} />}
+          />
+          <Route
+            path="/client-reservations"
+            element={<ClientReservations token={session.token} />}
+          />
+          <Route
+            path="*"
+            element={<Navigate to="/client-dashboard" replace />}
+          />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
 function App() {
   const [session, setSession] = useState(() => {
     try {
-      return (
-        JSON.parse(localStorage.getItem("smartRoomSession")) || null
-      );
+      return JSON.parse(localStorage.getItem("smartRoomSession")) || null;
     } catch {
       return null;
     }
   });
 
   function handleLogin(newSession) {
-    localStorage.setItem(
-      "smartRoomSession",
-      JSON.stringify(newSession)
-    );
-
+    localStorage.setItem("smartRoomSession", JSON.stringify(newSession));
     setSession(newSession);
   }
 
@@ -1477,10 +1901,13 @@ function App() {
   return (
     <BrowserRouter>
       {session?.token ? (
-        <DashboardLayout
-          session={session}
-          onLogout={handleLogout}
-        />
+        session.user?.role === "ADMIN" ? (
+          <DashboardLayout session={session} onLogout={handleLogout} />
+        ) : session.user?.role === "USER" ? (
+          <ClientLayout session={session} onLogout={handleLogout} />
+        ) : (
+          <Login onLogin={handleLogin} />
+        )
       ) : (
         <Login onLogin={handleLogin} />
       )}

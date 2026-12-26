@@ -1,4 +1,4 @@
-﻿
+
 /* =========================================
    SMART ROOM MANAGEMENT - GLOBAL DESIGN
    Theme: Burgundy / White
@@ -848,3 +848,92 @@ button {
     z-index: 5 !important;
 }
 
+
+
+/* Client reservation form */
+.client-reservation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 24px;
+}
+
+.client-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.client-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.client-form-field label {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.client-form-field input,
+.client-form-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-bg, #fff);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.client-form-field input:focus,
+.client-form-field select:focus {
+  outline: none;
+  border-color: #8b2942;
+  box-shadow: 0 0 0 3px rgba(139, 41, 66, 0.12);
+}
+
+.client-form-full {
+  width: 100%;
+}
+
+.client-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.client-form-actions button {
+  min-height: 46px;
+  padding: 12px 26px;
+  border: none;
+  border-radius: 9px;
+  background: #81263f;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.client-form-actions button:hover {
+  background: #651b31;
+}
+
+.client-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .client-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .client-form-actions button {
+    width: 100%;
+  }
+}

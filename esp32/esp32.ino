@@ -16,6 +16,9 @@ DHT dht(DHTPIN, DHTTYPE);
 // =====================================
 
 #define FAN_PIN 2
+#define LED1_PIN 18
+#define LED2_PIN 19
+#define LED3_PIN 21
 #define HEATER_PIN 4
 
 // =====================================
@@ -203,6 +206,30 @@ void callback(char* topic, byte* payload, unsigned int length) {
     modeAutomatique = false;
     controlerChauffage(false);
   }
+  else if (commande == "LED1_ON") {
+    digitalWrite(LED1_PIN, HIGH);
+    Serial.println("LED 1 : ON");
+  }
+  else if (commande == "LED1_OFF") {
+    digitalWrite(LED1_PIN, LOW);
+    Serial.println("LED 1 : OFF");
+  }
+  else if (commande == "LED2_ON") {
+    digitalWrite(LED2_PIN, HIGH);
+    Serial.println("LED 2 : ON");
+  }
+  else if (commande == "LED2_OFF") {
+    digitalWrite(LED2_PIN, LOW);
+    Serial.println("LED 2 : OFF");
+  }
+  else if (commande == "LED3_ON") {
+    digitalWrite(LED3_PIN, HIGH);
+    Serial.println("LED 3 : ON");
+  }
+  else if (commande == "LED3_OFF") {
+    digitalWrite(LED3_PIN, LOW);
+    Serial.println("LED 3 : OFF");
+  }
 }
 
 // =====================================
@@ -298,9 +325,15 @@ void setup() {
 
   pinMode(FAN_PIN, OUTPUT);
   pinMode(HEATER_PIN, OUTPUT);
+  pinMode(LED1_PIN, OUTPUT);
+  pinMode(LED2_PIN, OUTPUT);
+  pinMode(LED3_PIN, OUTPUT);
 
   digitalWrite(FAN_PIN, LOW);
   digitalWrite(HEATER_PIN, LOW);
+  digitalWrite(LED1_PIN, LOW);
+  digitalWrite(LED2_PIN, LOW);
+  digitalWrite(LED3_PIN, LOW);
 
   dht.begin();
 
