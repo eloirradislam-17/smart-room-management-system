@@ -1,3 +1,11 @@
 node_modules/
 .env
 backend/.env
+
+# Backup files
+backup_git/
+*.bak
+*.led-backup*
+*.before-client.jsx
+*.backup-encoding.jsx
+ersHPDesktopsmart-room-managementsmart-room-management
